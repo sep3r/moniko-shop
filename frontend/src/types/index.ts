@@ -184,3 +184,58 @@ export interface SecurityEventEntry {
   userAgent: string | null;
   details: string | null;
 }
+
+export type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface ReviewItem {
+  id: number;
+  rating: number;
+  title?: string | null;
+  body: string;
+  authorName: string;
+  verifiedPurchase: boolean;
+  status: ReviewStatus;
+  createdAt: string;
+}
+
+export interface ReviewSummary {
+  count: number;
+  /** میانگین با یک رقم اعشار؛ فقط از نظرات تاییدشده */
+  average: number;
+  /** کلیدهای "1" تا "5" */
+  distribution: Record<string, number>;
+}
+
+export interface ReviewPage {
+  summary: ReviewSummary;
+  items: ReviewItem[];
+  page: number;
+  size: number;
+  totalItems: number;
+  totalPages: number;
+  /** نظر کاربر واردشده (در هر وضعیتی) */
+  mine?: ReviewItem | null;
+}
+
+export interface AdminReview {
+  id: number;
+  productId: number;
+  productName: string;
+  authorName: string;
+  authorContact?: string | null;
+  rating: number;
+  title?: string | null;
+  body: string;
+  status: ReviewStatus;
+  verifiedPurchase: boolean;
+  createdAt: string;
+}
+
+export interface AdminReviewPage {
+  items: AdminReview[];
+  page: number;
+  size: number;
+  totalItems: number;
+  totalPages: number;
+  pendingCount: number;
+}

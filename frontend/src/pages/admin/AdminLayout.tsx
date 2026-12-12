@@ -9,6 +9,7 @@ export default function AdminLayout() {
           <NavLink to="/admin/products" className={({ isActive }) => (isActive ? 'active' : '')}>محصولات</NavLink>
           <NavLink to="/admin/categories" className={({ isActive }) => (isActive ? 'active' : '')}>دسته‌بندی‌ها</NavLink>
           <NavLink to="/admin/orders" className={({ isActive }) => (isActive ? 'active' : '')}>سفارش‌ها</NavLink>
+          <NavLink to="/admin/reviews" className={({ isActive }) => (isActive ? 'active' : '')}>نظرات کاربران</NavLink>
           <NavLink to="/admin/users" className={({ isActive }) => (isActive ? 'active' : '')}>کاربران</NavLink>
           <NavLink to="/admin/visits" className={({ isActive }) => (isActive ? 'active' : '')}>آمار بازدید</NavLink>
           <NavLink to="/admin/logs" className={({ isActive }) => (isActive ? 'active' : '')}>لاگ و IP ها</NavLink>

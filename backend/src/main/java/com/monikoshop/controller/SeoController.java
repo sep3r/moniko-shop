@@ -4,11 +4,14 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.monikoshop.dto.PagedProducts;
 import com.monikoshop.dto.ProductResponse;
+import com.monikoshop.dto.ReviewDtos.ReviewResponse;
+import com.monikoshop.dto.ReviewDtos.Summary;
 import com.monikoshop.entity.Category;
 import com.monikoshop.repository.CategoryRepository;
 import com.monikoshop.repository.ProductSearchRepository;
 import com.monikoshop.seo.SeoHtml;
 import com.monikoshop.service.ProductService;
+import com.monikoshop.service.ReviewService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
@@ -40,8 +43,11 @@ public class SeoController {
     private static final MediaType HTML_UTF8 = new MediaType("text", "html", StandardCharsets.UTF_8);
     private static final MediaType XML_UTF8 = new MediaType("application", "xml", StandardCharsets.UTF_8);
     private static final int LIST_SIZE = 48;
+    /** حداکثر تعداد نظر داخل JSON-LD هر محصول (aggregateRating همه‌ی نظرات را می‌شمارد). */
+    private static final int MAX_REVIEWS_IN_LD = 5;
 
     private final ProductService productService;
+    private final ReviewService reviewService;
     private final CategoryRepository categoryRepository;
     private final ProductSearchRepository searchRepository;
     private final ObjectMapper objectMapper;
@@ -146,7 +152,23 @@ public class SeoController {
                 crumbs.add(new String[]{catName, siteUrl + "/categories/" + seg(p.category().slug())});
             }
             crumbs.add(new String[]{p.name(), canonical});
-            String jsonLd = graph(List.of(productNode(p, canonical), breadcrumbList(crumbs.toArray(new String[0][]))));
+            Summary ratingSummary = reviewService.summary(p.id());
+            List<ReviewResponse> reviews = ratingSummary.count() > 0
+                    ? reviewService.latestApproved(p.id(), MAX_REVIEWS_IN_LD) : List.of();
+            if (!reviews.isEmpty()) {
+                body.append("\n<h2>نظرات کاربران (").append(ratingSummary.count()).append(" نظر، میانگین ")
+                        .append(ratingSummary.average()).append(" از ۵)</h2>\n");
+                for (ReviewResponse r : reviews) {
+                    body.append("<div><p>").append(SeoHtml.esc(r.authorName())).append(" - امتیاز ")
+                            .append(r.rating()).append(" از ۵</p>");
+                    if (r.title() != null && !r.title().isBlank()) {
+                        body.append("<h3>").append(SeoHtml.esc(r.title())).append("</h3>");
+                    }
+                    body.append("<p>").append(SeoHtml.esc(r.body())).append("</p></div>\n");
+                }
+            }
+            String jsonLd = graph(List.of(productNode(p, canonical, ratingSummary, reviews),
+                    breadcrumbList(crumbs.toArray(new String[0][]))));
             String html = SeoHtml.page(siteName, title, description, canonical, shareImage, "product",
                     jsonLd, p.name(), body.toString());
             return ok(html, HTML_UTF8);
@@ -260,7 +282,8 @@ public class SeoController {
         return json(root);
     }
 
-    private Map<String, Object> productNode(ProductResponse p, String canonical) {
+    private Map<String, Object> productNode(ProductResponse p, String canonical,
+                                            Summary ratingSummary, List<ReviewResponse> reviews) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("@type", "Product");
         m.put("name", p.name());
@@ -297,6 +320,44 @@ public class SeoController {
         seller.put("name", siteName);
         offer.put("seller", seller);
         m.put("offers", offer);
+
+        // فقط وقتی نظر تاییدشده‌ی واقعی وجود دارد؛ هرگز امتیاز ساختگی نمی‌گذاریم.
+        if (ratingSummary != null && ratingSummary.count() > 0) {
+            Map<String, Object> agg = new LinkedHashMap<>();
+            agg.put("@type", "AggregateRating");
+            agg.put("ratingValue", ratingSummary.average());
+            agg.put("reviewCount", ratingSummary.count());
+            agg.put("bestRating", 5);
+            agg.put("worstRating", 1);
+            m.put("aggregateRating", agg);
+
+            List<Map<String, Object>> reviewNodes = new ArrayList<>();
+            for (ReviewResponse r : reviews) {
+                Map<String, Object> rv = new LinkedHashMap<>();
+                rv.put("@type", "Review");
+                Map<String, Object> author = new LinkedHashMap<>();
+                author.put("@type", "Person");
+                author.put("name", r.authorName());
+                rv.put("author", author);
+                if (r.createdAt() != null) {
+                    rv.put("datePublished", r.createdAt().toLocalDate().toString());
+                }
+                if (r.title() != null && !r.title().isBlank()) {
+                    rv.put("name", r.title());
+                }
+                rv.put("reviewBody", r.body());
+                Map<String, Object> rating = new LinkedHashMap<>();
+                rating.put("@type", "Rating");
+                rating.put("ratingValue", r.rating());
+                rating.put("bestRating", 5);
+                rating.put("worstRating", 1);
+                rv.put("reviewRating", rating);
+                reviewNodes.add(rv);
+            }
+            if (!reviewNodes.isEmpty()) {
+                m.put("review", reviewNodes);
+            }
+        }
         return m;
     }
 

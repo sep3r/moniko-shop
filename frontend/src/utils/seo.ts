@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Product } from '../types';
+import { Product, ReviewItem, ReviewSummary } from '../types';
 
 export const SITE_NAME = 'مونا بیوتی';
 /** آدرس اصلی سایت (برای canonical)؛ در صورت نیاز با VITE_SITE_URL تغییر دهید. */
@@ -25,7 +25,11 @@ export function productDescription(p: Product): string {
 }
 
 /** داده ساختاریافته‌ی schema.org/Product برای نمایش قیمت و موجودی در نتایج گوگل */
-export function buildProductJsonLd(p: Product, toAbsoluteImage: (u?: string | null) => string): Record<string, unknown> {
+export function buildProductJsonLd(
+  p: Product,
+  toAbsoluteImage: (u?: string | null) => string,
+  reviews?: { summary: ReviewSummary; items: ReviewItem[] } | null,
+): Record<string, unknown> {
   const images = (p.images?.length ? p.images.map((i) => i.url) : p.imageUrl ? [p.imageUrl] : [])
     .map((u) => toAbsoluteImage(u))
     .filter(Boolean);
@@ -47,11 +51,47 @@ export function buildProductJsonLd(p: Product, toAbsoluteImage: (u?: string | nu
   };
   if (images.length) ld.image = images;
   if (p.brand) ld.brand = { '@type': 'Brand', name: p.brand };
+  Object.assign(ld, buildRatingLd(reviews));
 
   const crumbs = [{ name: SITE_NAME, url: `${SITE_URL}/` }];
   if (p.category?.slug) crumbs.push({ name: p.category.name, url: `${SITE_URL}/categories/${encodeURIComponent(p.category.slug)}` });
   crumbs.push({ name: p.name, url: `${SITE_URL}/products/${p.id}` });
   return { '@context': 'https://schema.org', '@graph': [ld, breadcrumbNode(crumbs)] };
+}
+
+/** حداکثر تعداد نظر داخل JSON-LD (aggregateRating همه‌ی نظرات تاییدشده را می‌شمارد) */
+const MAX_REVIEWS_IN_LD = 5;
+
+/**
+ * aggregateRating + review برای schema.org/Product.
+ * فقط وقتی حداقل یک نظر تاییدشده‌ی واقعی هست چیزی برمی‌گرداند؛ هرگز امتیاز ساختگی نمی‌سازد.
+ */
+export function buildRatingLd(
+  reviews?: { summary: ReviewSummary; items: ReviewItem[] } | null,
+): Record<string, unknown> {
+  if (!reviews || reviews.summary.count <= 0) return {};
+  const out: Record<string, unknown> = {
+    aggregateRating: {
+      '@type': 'AggregateRating',
+      ratingValue: reviews.summary.average,
+      reviewCount: reviews.summary.count,
+      bestRating: 5,
+      worstRating: 1,
+    },
+  };
+  const items = reviews.items.slice(0, MAX_REVIEWS_IN_LD).map((r) => {
+    const node: Record<string, unknown> = {
+      '@type': 'Review',
+      author: { '@type': 'Person', name: r.authorName },
+      datePublished: r.createdAt.slice(0, 10),
+      reviewBody: r.body,
+      reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5, worstRating: 1 },
+    };
+    if (r.title) node.name = r.title;
+    return node;
+  });
+  if (items.length) out.review = items;
+  return out;
 }
 
 /** «مسیر صفحه» (BreadcrumbList) برای نمایش در نتایج گوگل */

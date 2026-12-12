@@ -33,6 +33,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static final long SEARCH_MAX_PER_MIN = 120;
     private static final long ORDER_WINDOW_MS = 60 * 60 * 1000L;
     private static final long ORDER_MAX_PER_HOUR = 20;
+    private static final long REVIEW_WINDOW_MS = 60 * 60 * 1000L;
+    /** ثبت/ویرایش نظر در ساعت برای هر IP (جلوگیری از اسپم). */
+    private static final long REVIEW_MAX_PER_HOUR = 15;
     private static final int MAX_KEYS = 100_000;
 
     // value = {count, windowStart}
@@ -41,6 +44,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final ConcurrentHashMap<String, long[]> changePasswordFailures = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, long[]> readHits = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, long[]> orderHits = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, long[]> reviewHits = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, long[]> trackHits = new ConcurrentHashMap<>();
 
     private static final long TRACK_WINDOW_MS = 60 * 1000L;
@@ -102,6 +106,17 @@ public class RateLimitFilter extends OncePerRequestFilter {
             } else if (status == 400 || status == 401) {
                 hit(loginFailures, ip, LOGIN_WINDOW_MS);
             }
+            return;
+        }
+
+        if (path.startsWith("/api/products/") && path.endsWith("/reviews")) {
+            String key = clientIp(request);
+            if (isLimited(reviewHits, key, REVIEW_WINDOW_MS, REVIEW_MAX_PER_HOUR)) {
+                reject(response);
+                return;
+            }
+            hit(reviewHits, key, REVIEW_WINDOW_MS);
+            filterChain.doFilter(request, response);
             return;
         }
 

@@ -26,4 +26,7 @@ public final class AuditEvent {
     public static final String ADMIN_ORDER_STATUS = "ADMIN_ORDER_STATUS";
     public static final String ADMIN_USER_STATUS = "ADMIN_USER_STATUS";
     public static final String ADMIN_USER_ROLES = "ADMIN_USER_ROLES";
+    public static final String REVIEW_SUBMITTED = "REVIEW_SUBMITTED";
+    public static final String ADMIN_REVIEW_STATUS = "ADMIN_REVIEW_STATUS";
+    public static final String ADMIN_REVIEW_DELETE = "ADMIN_REVIEW_DELETE";
 }

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import type { ReviewPage, ReviewItem, AdminReviewPage, AdminReview } from '../types';
 
 export interface OtpSent {
   message: string;
@@ -70,6 +71,16 @@ export const productApi = {
   getByCategory: (slug: string) => api.get(`/categories/${slug}/products`),
 };
 
+export const reviewApi = {
+  /** نظرات تاییدشده + خلاصه‌ی امتیاز (و نظر خودم اگر واردشده باشم) */
+  list: (productId: number, page = 0, size = 10) =>
+    api.get<ReviewPage>(`/products/${productId}/reviews`, { params: { page, size } }),
+  /** ثبت یا ویرایش نظر من؛ بعد از ثبت منتظر تایید مدیر می‌ماند */
+  save: (productId: number, data: { rating: number; title?: string; body: string }) =>
+    api.post<ReviewItem>(`/products/${productId}/reviews`, data),
+  deleteMine: (productId: number) => api.delete(`/products/${productId}/reviews/mine`),
+};
+
 export const homeApi = {
   get: () => api.get('/home'),
 };
@@ -119,6 +130,12 @@ export const adminApi = {
     api.get('/admin/logs/visits', { params }),
   getSecurityLogs: (params: { page?: number; size?: number; type?: string; q?: string }) =>
     api.get('/admin/logs/security', { params }),
+  // Reviews (moderation)
+  getReviews: (params: { status?: string; page?: number; size?: number }) =>
+    api.get<AdminReviewPage>('/admin/reviews', { params }),
+  setReviewStatus: (id: number, status: string) =>
+    api.patch<AdminReview>(`/admin/reviews/${id}/status`, { status }),
+  deleteReview: (id: number) => api.delete(`/admin/reviews/${id}`),
   // Users
   getUsers: () => api.get('/admin/users'),
   updateUserStatus: (id: number, enabled: boolean) => api.patch(`/admin/users/${id}/status`, { enabled }),

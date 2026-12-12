@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildProductJsonLd as buildGraph, buildCategoryJsonLd, buildHomeJsonLd, isPrivatePath, productDescription, shorten, SITE_URL } from './seo';
+import { buildProductJsonLd as buildGraph, buildCategoryJsonLd, buildHomeJsonLd, isPrivatePath, productDescription, shorten, SITE_URL, buildRatingLd } from './seo';
 import { Product } from '../types';
 
 const base: Product = {
@@ -76,5 +76,39 @@ describe('isPrivatePath', () => {
   it('صفحات عمومی خصوصی نیستند (و پیشوند شبیه‌به‌هم اشتباه نمی‌شود)', () => {
     ['/', '/products/1', '/categories/skin-care', '/search', '/administrator', '/cartoon'].forEach((p) =>
       expect(isPrivatePath(p)).toBe(false));
+  });
+});
+
+
+describe('buildRatingLd', () => {
+  const item = (over: Partial<import('../types').ReviewItem> = {}): import('../types').ReviewItem => ({
+    id: 1, rating: 5, title: 'عالی بود', body: 'کیفیت خیلی خوب و ماندگاری بالا', authorName: 'سارا م.',
+    verifiedPurchase: true, status: 'APPROVED', createdAt: '2026-12-12T10:20:30', ...over,
+  });
+
+  it('returns nothing when there are no approved reviews (never fakes a rating)', () => {
+    expect(buildRatingLd(null)).toEqual({});
+    expect(buildRatingLd({ summary: { count: 0, average: 0, distribution: {} }, items: [] })).toEqual({});
+  });
+
+  it('builds aggregateRating and review nodes from real reviews', () => {
+    const ld = buildRatingLd({
+      summary: { count: 2, average: 4.5, distribution: { '5': 1, '4': 1 } },
+      items: [item(), item({ id: 2, rating: 4, title: null })],
+    }) as any;
+    expect(ld.aggregateRating).toEqual({
+      '@type': 'AggregateRating', ratingValue: 4.5, reviewCount: 2, bestRating: 5, worstRating: 1,
+    });
+    expect(ld.review).toHaveLength(2);
+    expect(ld.review[0].datePublished).toBe('2026-12-12');
+    expect(ld.review[0].reviewRating.ratingValue).toBe(5);
+    expect(ld.review[1].name).toBeUndefined();
+  });
+
+  it('limits embedded reviews to 5', () => {
+    const items = Array.from({ length: 8 }, (_, i) => item({ id: i + 1 }));
+    const ld = buildRatingLd({ summary: { count: 8, average: 5, distribution: {} }, items }) as any;
+    expect(ld.review).toHaveLength(5);
+    expect(ld.aggregateRating.reviewCount).toBe(8);
   });
 });

@@ -448,3 +448,64 @@ html { scrollbar-color: var(--sage) var(--cream); }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: var(--cream); }
 ::-webkit-scrollbar-thumb { background: var(--sage); border-radius: 8px; border: 2px solid var(--cream); }
+
+/* ==========================================================================
+   نظرات و امتیاز محصول (فقط رنگ‌های پالت: مرجانی / نعنایی / مریم‌گلی / شیری + مشکی)
+   ========================================================================== */
+.stars { position: relative; display: inline-block; direction: ltr; line-height: 1; letter-spacing: 2px; white-space: nowrap; vertical-align: middle;}
+.stars-bg { color: var(--sage);}
+.stars-fg { position: absolute; top: 0; left: 0; overflow: hidden; color: var(--coral); white-space: nowrap;}
+
+.pd-rating { display: inline-flex; align-items: center; gap: 8px; background: none; border: none; padding: 4px 0; margin: 2px 0 6px; color: #000; font-size: 14px; font-weight: 600; cursor: pointer;}
+.pd-rating:hover .pd-rating-count { text-decoration: underline; text-decoration-color: var(--coral); text-underline-offset: 3px;}
+.pd-rating-count { font-weight: 400;}
+
+.reviews { padding: 22px;}
+.reviews-summary { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--sage);}
+.reviews-avg { text-align: center; min-width: 120px;}
+.reviews-avg-num { font-size: 40px; font-weight: 800; line-height: 1.2;}
+.reviews-avg-count { font-size: 13px; margin-top: 4px;}
+.reviews-bars { flex: 1 1 240px; display: grid; gap: 6px; max-width: 420px;}
+.reviews-bar-row { display: flex; align-items: center; gap: 10px; font-size: 13px;}
+.reviews-bar-label { width: 36px; text-align: left; direction: ltr;}
+.reviews-bar { flex: 1; height: 8px; background: var(--mint); border-radius: 6px; overflow: hidden; border: 1px solid var(--sage);}
+.reviews-bar span { display: block; height: 100%; background: var(--coral);}
+.reviews-bar-count { width: 28px; text-align: right;}
+.reviews-empty { margin-bottom: 16px;}
+
+.reviews-form-box { margin-bottom: 20px;}
+.reviews-form { background: var(--mint); border: 1px solid var(--sage); border-radius: 12px; padding: 16px;}
+.reviews-form h4 { margin-bottom: 12px;}
+.reviews-form textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--sage); border-radius: 10px; background: var(--cream); resize: vertical; font-size: 14px; line-height: 1.8;}
+.reviews-form textarea:focus { outline: none; border-color: var(--coral);}
+.reviews-submit { width: auto; padding-inline: 28px; margin-inline-end: 10px;}
+.reviews-mine { border: 1px solid var(--sage); border-radius: 12px; padding: 14px 16px; background: var(--cream);}
+.reviews-mine-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 6px;}
+.reviews-hint { font-size: 12.5px; margin-top: 8px;}
+
+.reviews-badge { display: inline-block; background: var(--mint); border: 1px solid var(--sage); color: #000; font-size: 12px; padding: 2px 10px; border-radius: 20px;}
+.reviews-badge.status-pending { background: var(--cream); border-color: var(--coral);}
+.reviews-badge.status-rejected { background: var(--cream); border-color: var(--coral); border-style: dashed;}
+
+.star-input { display: flex; align-items: center; gap: 2px; direction: ltr; justify-content: flex-end;}
+.star-input button { background: none; border: none; font-size: 30px; line-height: 1; padding: 2px 3px; color: var(--sage); cursor: pointer; transition: transform .1s;}
+.star-input button.on { color: var(--coral);}
+.star-input button:hover { transform: scale(1.12);}
+.star-input button:focus-visible { outline: 2px solid var(--coral); border-radius: 6px;}
+.star-input-label { direction: rtl; margin-inline-start: 12px; font-size: 13px; color: #000;}
+
+.reviews-list { list-style: none; display: grid; gap: 14px;}
+.review { border: 1px solid var(--sage); border-radius: 12px; padding: 14px 16px; background: var(--cream);}
+.review-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 13px;}
+.review-date { margin-inline-start: auto; font-size: 12px;}
+.review-title { font-weight: 700; margin: 4px 0;}
+.review-body { line-height: 2; font-size: 14px; white-space: pre-line; overflow-wrap: anywhere;}
+.reviews-more { display: block; margin: 18px auto 0; padding: 10px 28px; background: var(--cream); border: 1px solid var(--coral); border-radius: 12px; color: #000; font-weight: 600;}
+.reviews-more:hover:not(:disabled) { background: var(--coral);}
+
+.reviews-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0;}
+.reviews-filter button { padding: 6px 16px; border: 1px solid var(--sage); border-radius: 20px; background: var(--cream); color: #000; font-size: 13px;}
+.reviews-filter button.active { background: var(--coral); border-color: var(--coral); font-weight: 700;}
+.review-cell { min-width: 260px; max-width: 420px; white-space: normal;}
+
+@media (max-width: 640px) { .reviews { padding: 14px;} .reviews-avg-num { font-size: 32px;} .star-input button { font-size: 34px;} }

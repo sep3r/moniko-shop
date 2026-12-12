@@ -1,17 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { productApi } from '../services/api';
-import { Product } from '../types';
+import { productApi, reviewApi } from '../services/api';
+import { Product, ReviewPage } from '../types';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { getProductImageUrl } from '../utils/imageUrl';
 import ProductGallery from '../components/ProductGallery';
+import ProductReviews from '../components/ProductReviews';
+import { Stars } from '../components/StarRating';
 import { SITE_NAME, SITE_URL, buildProductJsonLd, productDescription, useSeo } from '../utils/seo';
 
 const formatPrice = (price: number) => new Intl.NumberFormat('fa-IR').format(price) + ' تومان';
 const toFa = (n: number) => new Intl.NumberFormat('fa-IR').format(n);
+const fmtAvg = (n: number) => new Intl.NumberFormat('fa-IR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n);
 
-type Tab = 'description' | 'specs';
+type Tab = 'description' | 'specs' | 'reviews';
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>();
@@ -21,6 +24,7 @@ export default function ProductDetail() {
   const [added, setAdded] = useState(false);
   const [loginHint, setLoginHint] = useState(false);
   const [tab, setTab] = useState<Tab>('description');
+  const [reviews, setReviews] = useState<ReviewPage | null>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
   const { addItem } = useCart();
   const { user } = useAuth();
@@ -33,13 +37,23 @@ export default function ProductDetail() {
       .then((res) => {
         const p: Product = res.data;
         setProduct(p);
-        setTab(p.description ? 'description' : 'specs');
+        setTab(p.description?.trim() ? 'description' : p.specs && p.specs.length > 0 ? 'specs' : 'reviews');
       })
       .catch((err) => {
         if (err.response?.status === 404) setNotFound(true);
       })
       .finally(() => setLoading(false));
   }, [id]);
+
+  const loadReviews = useCallback(() => {
+    if (!id) return;
+    reviewApi.list(Number(id))
+      .then((res) => setReviews(res.data))
+      .catch(() => setReviews(null));
+  }, [id]);
+
+  // نظر کاربر واردشده (mine) به توکن بستگی دارد، پس با تغییر کاربر هم دوباره گرفته می‌شود
+  useEffect(() => { setReviews(null); loadReviews(); }, [loadReviews, user?.id]);
 
   const absImage = (u?: string | null) => {
     const r = getProductImageUrl(u);
@@ -51,7 +65,7 @@ export default function ProductDetail() {
     image: absImage(product.imageUrl) || undefined,
     path: `/products/${product.id}`,
     type: 'product',
-    jsonLd: buildProductJsonLd(product, absImage),
+    jsonLd: buildProductJsonLd(product, absImage, reviews),
   } : { noindex: notFound });
 
   if (loading) return <div className="loading">در حال بارگذاری...</div>;
@@ -87,6 +101,11 @@ export default function ProductDetail() {
     ? Math.round((1 - product.discountPrice / product.price) * 100)
     : 0;
 
+  const showReviews = () => {
+    setTab('reviews');
+    tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const showAllSpecs = () => {
     setTab('specs');
     tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -112,6 +131,13 @@ export default function ProductDetail() {
         <div className="pd-info">
           {product.brand && <div className="pd-brand">برند: <b>{product.brand}</b></div>}
           <h1 className="pd-title">{product.name}</h1>
+          {reviews && reviews.summary.count > 0 && (
+            <button type="button" className="pd-rating" onClick={showReviews}>
+              <Stars value={reviews.summary.average} size={16} />
+              <span>{fmtAvg(reviews.summary.average)}</span>
+              <span className="pd-rating-count">({toFa(reviews.summary.count)} نظر)</span>
+            </button>
+          )}
           {product.subtitle && <div className="pd-subtitle" dir="ltr">{product.subtitle}</div>}
 
           {specs.length > 0 && (
@@ -177,8 +203,7 @@ export default function ProductDetail() {
         </aside>
       </div>
 
-      {(hasDescription || specs.length > 0) && (
-        <section className="pd-tabs" ref={tabsRef}>
+      <section className="pd-tabs" ref={tabsRef}>
           <div className="pd-tab-bar" role="tablist">
             {hasDescription && (
               <button type="button" role="tab" aria-selected={tab === 'description'}
@@ -192,6 +217,10 @@ export default function ProductDetail() {
                 مشخصات
               </button>
             )}
+            <button type="button" role="tab" aria-selected={tab === 'reviews'}
+              className={tab === 'reviews' ? 'active' : ''} onClick={() => setTab('reviews')}>
+              نظرات کاربران{reviews && reviews.summary.count > 0 ? ` (${toFa(reviews.summary.count)})` : ''}
+            </button>
           </div>
 
           {tab === 'description' && hasDescription && (
@@ -210,8 +239,11 @@ export default function ProductDetail() {
               </tbody>
             </table>
           )}
+
+          {tab === 'reviews' && (
+            <ProductReviews productId={product.id} data={reviews} onChanged={loadReviews} />
+          )}
         </section>
-      )}
     </div>
   );
 }
