@@ -14,7 +14,7 @@ export default function Header() {
   const { totalItems } = useCart();
   const navigate = useNavigate();
   const location = useLocation();
-  const topbar = useSetting('topbar_text', 'ارسال رایگان برای سفارش‌های بالای ۵۰۰ هزار تومان');
+  const topbar = useSetting('topbar_text', 'مونیکو - حسی نو - برای تو');
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [megaOpen, setMegaOpen] = useState(false);
